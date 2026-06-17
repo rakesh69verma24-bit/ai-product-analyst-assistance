@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Product Analytics Assistant - PM Metrics Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Application Controllers -->
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#logoGrad)" stroke="#a855f7" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 17L12 22L22 17" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 12L12 17L22 12" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#a855f7"/>
+              <stop offset="1" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <h1>AI Product Analytics <span>Assistant</span></h1>
+      </div>
+      
+      <div class="header-actions">
+        <div class="status-badge" id="data-status-badge">
+          <span class="status-dot"></span>
+          <span class="status-text">No Dataset</span>
+        </div>
+        <button class="btn btn-secondary" id="btn-api-settings">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+          Gemini Key
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN APP SCREEN AREA -->
+    <main class="app-main">
+      
+      <!-- SCREEN 1: UPLOAD SCREEN -->
+      <section id="screen-upload" class="app-screen active">
+        <div class="glass-panel hero-section">
+          <h2>Optimize Your Product Performance With AI</h2>
+          <p>Upload your user activity CSV dataset. Instantly compute DAU/WAU/MAU trends, cohort retention rates, and weekly revenue metrics, then generate targeted product action plans powered by Google Gemini.</p>
+        </div>
+        
+        <div class="glass-panel upload-panel">
+          <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+          <div class="upload-dropzone" id="upload-zone">
+            <div class="upload-icon-container">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <h3>Drag & Drop your product dataset CSV here</h3>
+            <p>or click to browse local files</p>
+            <span class="file-spec">Supported formats: standard .csv with timestamps & user IDs</span>
+          </div>
+          
+          <div class="upload-actions">
+            <span class="or-divider">Don't have a dataset?</span>
+            <a href="/api/sample-csv" class="btn btn-primary" id="btn-download-sample">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download Sample Dataset
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 1.5: LOADING SCREEN -->
+      <section id="screen-loading" class="app-screen">
+        <div class="glass-panel loading-panel">
+          <div class="loader-ring"></div>
+          <h2 id="loading-title">Parsing Analytics...</h2>
+          <p id="loading-subtitle">Structuring timestamps and event tracking logs...</p>
+          <div class="progress-bar-container">
+            <div class="progress-bar" id="load-progress"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ANALYTICS DASHBOARD -->
+      <section id="screen-dashboard" class="app-screen">
+        <div class="dashboard-controls">
+          <button class="btn btn-secondary" id="btn-back-upload">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            Upload New File
+          </button>
+          
+          <div class="dataset-meta" id="dashboard-meta-text">
+            Dataset: 500 records found. Range: 2026-05-01 to 2026-06-01
+          </div>
+          
+          <button class="btn btn-glow" id="btn-get-insights">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            Generate AI Insights
+          </button>
+        </div>
+
+        <!-- KPI CARDS GRID -->
+        <div class="kpi-grid">
+          <!-- DAU -->
+          <div class="glass-panel kpi-card" id="kpi-dau">
+            <div class="kpi-header">
+              <span class="kpi-label">DAU</span>
+              <span class="kpi-trend trend-stable" id="kpi-dau-trend">Stable</span>
+            </div>
+            <div class="kpi-value" id="kpi-dau-value">-</div>
+            <div class="kpi-subtext">Daily Active Users</div>
+          </div>
+          <!-- WAU -->
+          <div class="glass-panel kpi-card" id="kpi-wau">
+            <div class="kpi-header">
+              <span class="kpi-label">WAU</span>
+              <span class="kpi-trend trend-stable" id="kpi-wau-trend">Stable</span>
+            </div>
+            <div class="kpi-value" id="kpi-wau-value">-</div>
+            <div class="kpi-subtext">Weekly Active Users</div>
+          </div>
+          <!-- MAU -->
+          <div class="glass-panel kpi-card" id="kpi-mau">
+            <div class="kpi-header">
+              <span class="kpi-label">MAU</span>
+              <span class="kpi-trend trend-stable" id="kpi-mau-trend">Stable</span>
+            </div>
+            <div class="kpi-value" id="kpi-mau-value">-</div>
+            <div class="kpi-subtext">Monthly Active Users</div>
+          </div>
+          <!-- D7 Retention -->
+          <div class="glass-panel kpi-card" id="kpi-retention">
+            <div class="kpi-header">
+              <span class="kpi-label">D7 Retention</span>
+              <span class="kpi-trend trend-stable" id="kpi-retention-trend">Stable</span>
+            </div>
+            <div class="kpi-value" id="kpi-retention-value">-%</div>
+            <div class="kpi-subtext">Day 7 Cohort Return Rate</div>
+          </div>
+          <!-- Revenue Growth -->
+          <div class="glass-panel kpi-card" id="kpi-revenue">
+            <div class="kpi-header">
+              <span class="kpi-label">Revenue Growth</span>
+              <span class="kpi-trend trend-stable" id="kpi-revenue-trend">Stable</span>
+            </div>
+            <div class="kpi-value" id="kpi-revenue-value">-%</div>
+            <div class="kpi-subtext">Weekly Revenue Change</div>
+          </div>
+        </div>
+
+        <!-- CHARTS GRID -->
+        <div class="charts-grid">
+          <!-- Line Chart: DAU Trend -->
+          <div class="glass-panel chart-card">
+            <h3>DAU Trend</h3>
+            <div class="chart-container">
+              <canvas id="chart-dau-trend"></canvas>
+            </div>
+          </div>
+          <!-- Line Chart: Revenue Trend -->
+          <div class="glass-panel chart-card" id="revenue-chart-card">
+            <h3>Revenue Trend</h3>
+            <div class="chart-container">
+              <canvas id="chart-revenue-trend"></canvas>
+            </div>
+            <div class="no-revenue-overlay hidden" id="revenue-empty-overlay">
+              <p>No revenue/sales data found in the CSV. Upload a dataset with a revenue column to display trend.</p>
+            </div>
+          </div>
+          <!-- Clustered Column: Active User Comparison -->
+          <div class="glass-panel chart-card">
+            <h3>DAU vs WAU vs MAU</h3>
+            <div class="chart-container">
+              <canvas id="chart-comparison"></canvas>
+            </div>
+          </div>
+          <!-- Donut: D7 Retention vs Churn -->
+          <div class="glass-panel chart-card">
+            <h3>Cohort Retention Distribution (D7)</h3>
+            <div class="chart-container">
+              <canvas id="chart-retention"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADDITIONAL DATA: COHORT TABLE -->
+        <div class="glass-panel cohort-cohort-card">
+          <h3>Cohort Retention Matrix Summary</h3>
+          <div class="cohort-rates">
+            <div class="cohort-rate-item">
+              <span class="cohort-num">Day 1</span>
+              <div class="cohort-bar-bg"><div class="cohort-bar" id="bar-d1" style="width: 0%;"></div></div>
+              <span class="cohort-rate-val" id="val-d1">0%</span>
+            </div>
+            <div class="cohort-rate-item">
+              <span class="cohort-num">Day 7</span>
+              <div class="cohort-bar-bg"><div class="cohort-bar" id="bar-d7" style="width: 0%;"></div></div>
+              <span class="cohort-rate-val" id="val-d7">0%</span>
+            </div>
+            <div class="cohort-rate-item">
+              <span class="cohort-num">Day 30</span>
+              <div class="cohort-bar-bg"><div class="cohort-bar" id="bar-d30" style="width: 0%;"></div></div>
+              <span class="cohort-rate-val" id="val-d30">0%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: AI INSIGHTS -->
+      <section id="screen-insights" class="app-screen">
+        <div class="insights-controls">
+          <button class="btn btn-secondary" id="btn-back-dashboard">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            Back to Dashboard
+          </button>
+          
+          <div class="insights-title-box">
+            <h2>AI-Powered Recommendations</h2>
+            <div class="badge-mock hidden" id="mock-insights-badge">Simulation Mode</div>
+          </div>
+        </div>
+
+        <div class="insights-layout">
+          <!-- Left: General Summary and Declining Metrics -->
+          <div class="insights-column">
+            <!-- General recommendation -->
+            <div class="glass-panel summary-card">
+              <div class="card-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                  <path d="M12 16v-4"/>
+                  <path d="M12 8h.01"/>
+                </svg>
+              </div>
+              <div>
+                <h3>Executive Summary</h3>
+                <p id="insight-general-summary">Analyzing product metrics and health metrics...</p>
+              </div>
+            </div>
+
+            <!-- Declining Metrics Panel -->
+            <div class="insights-group">
+              <div class="group-header text-danger">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 22 22 2 22 12 2"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12" y2="17.01"/>
+                </svg>
+                <h3>Declining Focus Areas</h3>
+              </div>
+              <div id="declining-metrics-container" class="insights-cards-list">
+                <!-- Dynamic Content Injection -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Improving Metrics -->
+          <div class="insights-column">
+            <div class="insights-group">
+              <div class="group-header text-success">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                <h3>Improving Metrics & Drivers</h3>
+              </div>
+              <div id="improving-metrics-container" class="insights-cards-list">
+                <!-- Dynamic Content Injection -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      <p>AI Product Analytics Assistant MVP. Standard Sandbox Server. Cost: ₹0</p>
+    </footer>
+  </div>
+
+  <!-- MODAL: API KEY CONFIG -->
+  <div class="modal-overlay" id="api-modal">
+    <div class="glass-panel modal-content">
+      <div class="modal-header">
+        <h3>Gemini API Configuration</h3>
+        <button class="close-btn" id="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>To generate deep live analytics and root cause experiments, enter your Gemini API Key. If left empty, the application falls back to local metric heuristics logic.</p>
+        <div class="form-group">
+          <label for="gemini-key-input">Gemini API Key</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy...">
+        </div>
+        <div class="api-instructions">
+          <p>Don't have a key? Get one for free at <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a>.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-clear-key">Clear Key</button>
+        <button class="btn btn-primary" id="btn-save-key">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION TOAST -->
+  <div class="toast" id="toast">
+    <span id="toast-message">Notification message</span>
+  </div>
+</body>
+</html>
